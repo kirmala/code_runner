@@ -16,6 +16,8 @@ import (
 	"github.com/moby/moby/client"
 )
 
+const executionTimeout = 10 * time.Second
+
 type Runner struct {
 	cli       *client.Client
 	imageName string
@@ -67,25 +69,7 @@ func (r *Runner) Run(ctx context.Context, task domain.Task) (domain.Task, error)
 	}
 	cmd := lang.command(task.Code)
 
-	resp, err := r.cli.ContainerCreate(
-		ctx,
-		client.ContainerCreateOptions{
-			Config: &container.Config{
-				Image: r.imageName,
-				Cmd:   cmd,
-			},
-			HostConfig: &container.HostConfig{
-				Resources: container.Resources{
-					Memory:    r.resource.Memory,
-					NanoCPUs:  r.resource.NanoCPUs,
-					PidsLimit: r.resource.PidsLimit,
-				},
-				NetworkMode:    "none",
-				ReadonlyRootfs: false,
-			},
-		},
-	)
-
+	resp, err := r.cli.ContainerCreate(ctx, r.containerOptions(cmd))
 	if err != nil {
 		return domain.Task{}, fmt.Errorf("creating container: %w", err)
 	}
@@ -94,37 +78,68 @@ func (r *Runner) Run(ctx context.Context, task domain.Task) (domain.Task, error)
 		_, _ = r.cli.ContainerRemove(ctx, resp.ID, client.ContainerRemoveOptions{})
 	}()
 
-	ctx, cancel := context.WithDeadline(ctx, time.Now().Add(10*time.Second))
-
+	ctx, cancel := context.WithTimeout(ctx, executionTimeout)
 	defer cancel()
 
-	if _, err := r.cli.ContainerStart(ctx, resp.ID, client.ContainerStartOptions{}); err != nil {
-		return domain.Task{}, fmt.Errorf("starting container: %w", err)
+	if err := r.execute(ctx, resp.ID); err != nil {
+		return domain.Task{}, err
 	}
 
-	res := r.cli.ContainerWait(ctx, resp.ID, client.ContainerWaitOptions{Condition: container.WaitConditionNotRunning})
+	output, err := r.readOutput(ctx, resp.ID)
+	if err != nil {
+		return domain.Task{}, err
+	}
+
+	task.Result = output
+	task.Status = domain.StatusCompleted
+
+	return task, nil
+}
+
+func (r *Runner) containerOptions(cmd []string) client.ContainerCreateOptions {
+	return client.ContainerCreateOptions{
+		Config: &container.Config{
+			Image: r.imageName,
+			Cmd:   cmd,
+		},
+		HostConfig: &container.HostConfig{
+			Resources: container.Resources{
+				Memory:    r.resource.Memory,
+				NanoCPUs:  r.resource.NanoCPUs,
+				PidsLimit: r.resource.PidsLimit,
+			},
+			NetworkMode:    "none",
+			ReadonlyRootfs: false,
+		},
+	}
+}
+
+func (r *Runner) execute(ctx context.Context, containerID string) error {
+	if _, err := r.cli.ContainerStart(ctx, containerID, client.ContainerStartOptions{}); err != nil {
+		return fmt.Errorf("starting container: %w", err)
+	}
+
+	res := r.cli.ContainerWait(ctx, containerID, client.ContainerWaitOptions{Condition: container.WaitConditionNotRunning})
 	select {
 	case err := <-res.Error:
 		if err != nil {
-			return domain.Task{}, fmt.Errorf("running container: %w", err)
+			return fmt.Errorf("running container: %w", err)
 		}
 	case <-res.Result:
 	}
+	return nil
+}
 
-	out, err := r.cli.ContainerLogs(ctx, resp.ID, client.ContainerLogsOptions{ShowStdout: true, ShowStderr: true})
+func (r *Runner) readOutput(ctx context.Context, containerID string) (string, error) {
+	out, err := r.cli.ContainerLogs(ctx, containerID, client.ContainerLogsOptions{ShowStdout: true, ShowStderr: true})
 	if err != nil {
-		return domain.Task{}, fmt.Errorf("collecting container logs: %w", err)
+		return "", fmt.Errorf("collecting container logs: %w", err)
 	}
 	defer func() { _ = out.Close() }()
 
 	output, err := io.ReadAll(out)
 	if err != nil {
-		return domain.Task{}, fmt.Errorf("reading container logs: %w", err)
+		return "", fmt.Errorf("reading container logs: %w", err)
 	}
-	cleanOutput := cleanContainerOutput(string(output))
-
-	task.Result = cleanOutput
-	task.Status = domain.StatusCompleted
-
-	return task, nil
+	return cleanContainerOutput(string(output)), nil
 }
