@@ -61,15 +61,11 @@ func NewRunner(imageName string, clientVersion string, resource config.Container
 }
 
 func (r *Runner) Run(ctx context.Context, task domain.Task) (domain.Task, error) {
-	var cmd []string
-	switch task.Translator {
-	case domain.PythonTranslator:
-		cmd = []string{"sh", "-c", fmt.Sprintf("echo '%s' > /tmp/code.py && python3 /tmp/code.py", task.Code)}
-	case domain.GppTranslator:
-		cmd = []string{"sh", "-c", fmt.Sprintf("echo '%s' > /tmp/code.cpp && g++ /tmp/code.cpp -o /tmp/code && /tmp/code", task.Code)}
-	case domain.ClangTranslator:
-		cmd = []string{"sh", "-c", fmt.Sprintf("echo '%s' > /tmp/code.cpp && clang /tmp/code.cpp -o /tmp/code && /tmp/code", task.Code)}
+	lang, ok := languages[task.Translator]
+	if !ok {
+		return domain.Task{}, fmt.Errorf("unsupported translator: %v", task.Translator)
 	}
+	cmd := lang.command(task.Code)
 
 	resp, err := r.cli.ContainerCreate(
 		ctx,
