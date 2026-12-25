@@ -17,7 +17,10 @@ require (
 	golang.org/x/crypto v0.49.0
 )
 
-require github.com/go-logr/logr v1.4.3 // indirect
+require (
+	github.com/go-logr/logr v1.4.3 // indirect
+	github.com/kylelemons/godebug v1.1.0 // indirect
+)
 
 require (
 	github.com/BurntSushi/toml v1.2.1 // indirect

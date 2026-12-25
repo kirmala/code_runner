@@ -1,6 +1,8 @@
 package ram_storage
 
 import (
+	"context"
+
 	"github.com/google/uuid"
 	"github.com/kirmala/code_runner/http_server/internal/domain"
 	"github.com/kirmala/code_runner/http_server/internal/repository"
@@ -16,7 +18,7 @@ func NewSession() *Session {
 	}
 }
 
-func (rs Session) Get(key uuid.UUID) (*domain.Session, error) {
+func (rs *Session) Get(_ context.Context, key uuid.UUID) (*domain.Session, error) {
 	value, exists := rs.data[key]
 	if !exists {
 		return nil, repository.ErrNotFound{Item: "session"}
@@ -24,12 +26,12 @@ func (rs Session) Get(key uuid.UUID) (*domain.Session, error) {
 	return &value, nil
 }
 
-func (rs *Session) Set(session domain.Session) error {
+func (rs *Session) Set(_ context.Context, session domain.Session) error {
 	rs.data[session.SessionId] = session
 	return nil
 }
 
-func (rs *Session) Delete(key uuid.UUID) error {
+func (rs *Session) Delete(_ context.Context, key uuid.UUID) error {
 	delete(rs.data, key)
 	return nil
 }

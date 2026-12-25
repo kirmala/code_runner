@@ -61,45 +61,7 @@ func (r *Runner) Run(ctx context.Context, task domain.Task) (domain.Task, error)
 
     jobName := fmt.Sprintf("runner-%s", task.Id.String())
 
-    // ttlSeconds — сколько секунд Job хранится после завершения
-    // потом k8s сам его удалит
-    ttl := int32(60)
-    backoff := int32(0) // не перезапускать при ошибке
-
-    job := &batchv1.Job{
-        ObjectMeta: metav1.ObjectMeta{
-            Name:      jobName,
-            Namespace: r.namespace,
-        },
-        Spec: batchv1.JobSpec{
-            TTLSecondsAfterFinished: &ttl,
-            BackoffLimit:            &backoff,
-            Template: corev1.PodTemplateSpec{
-                Spec: corev1.PodSpec{
-                    RestartPolicy: corev1.RestartPolicyNever,
-                    Containers: []corev1.Container{
-                        {
-                            Name:    "runner",
-                            Image:   image,
-                            Command: cmd,
-                            Env: []corev1.EnvVar{
-                                // передаём код через env чтобы избежать проблем
-                                // с кавычками и спецсимволами в shell
-                                {Name: "CODE", Value: task.Code},
-                            },
-                            Resources: corev1.ResourceRequirements{
-                                Limits: corev1.ResourceList{
-                                    // ограничения как в DockerRunner
-                                    corev1.ResourceMemory: resource.MustParse("128Mi"),
-                                    corev1.ResourceCPU:    resource.MustParse("500m"),
-                                },
-                            },
-                        },
-                    },
-                },
-            },
-        },
-    }
+    job := r.newJob(jobName, image, cmd, task.Code)
 
     _, err := r.clientset.BatchV1().Jobs(r.namespace).Create(ctx, job, metav1.CreateOptions{})
     if err != nil {
@@ -117,8 +79,7 @@ func (r *Runner) Run(ctx context.Context, task domain.Task) (domain.Task, error)
         return domain.Task{}, err
     }
 
-    task.Result = output
-    task.Status = domain.StatusCompleted
+    task.Complete(output)
     return task, nil
 }
 
@@ -168,4 +129,46 @@ func (r *Runner) getJobLogs(ctx context.Context, jobName string) (string, error)
     }
 
     return string(output), nil
+}
+
+func (r *Runner) newJob(name, image string, cmd []string, code string) *batchv1.Job {
+    // ttlSeconds — сколько секунд Job хранится после завершения
+    // потом k8s сам его удалит
+    ttl := int32(60)
+    backoff := int32(0) // не перезапускать при ошибке
+
+    return &batchv1.Job{
+        ObjectMeta: metav1.ObjectMeta{
+            Name:      name,
+            Namespace: r.namespace,
+        },
+        Spec: batchv1.JobSpec{
+            TTLSecondsAfterFinished: &ttl,
+            BackoffLimit:            &backoff,
+            Template: corev1.PodTemplateSpec{
+                Spec: corev1.PodSpec{
+                    RestartPolicy: corev1.RestartPolicyNever,
+                    Containers: []corev1.Container{
+                        {
+                            Name:    "runner",
+                            Image:   image,
+                            Command: cmd,
+                            Env: []corev1.EnvVar{
+                                // передаём код через env чтобы избежать проблем
+                                // с кавычками и спецсимволами в shell
+                                {Name: "CODE", Value: code},
+                            },
+                            Resources: corev1.ResourceRequirements{
+                                Limits: corev1.ResourceList{
+                                    // ограничения как в DockerRunner
+                                    corev1.ResourceMemory: resource.MustParse("128Mi"),
+                                    corev1.ResourceCPU:    resource.MustParse("500m"),
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }
 }

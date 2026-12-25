@@ -23,7 +23,6 @@ import (
 	_ "github.com/kirmala/code_runner/http_server/docs"
 	"github.com/kirmala/code_runner/http_server/internal/api/httpx"
 	"github.com/kirmala/code_runner/http_server/internal/api/httpx/middleware"
-	pkgHttp "github.com/kirmala/code_runner/http_server/pkg/http"
 	slogctx "github.com/veqryn/slog-context"
 )
 
@@ -44,9 +43,7 @@ func main() {
 	addr := fmt.Sprintf("%s:%s", cfg.HTTPConfig.Host, cfg.HTTPConfig.Port)
 	rabbitMQAddr := fmt.Sprintf("amqp://guest:guest@%s:%s", cfg.RabbitMQ.Host, cfg.RabbitMQ.Port)
 
-	connStr := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable", cfg.PostgresDB.Host, cfg.PostgresDB.Port, cfg.PostgresDB.User, cfg.PostgresDB.Password, cfg.PostgresDB.DB)
-
-	db, err := postgres.Connect(connStr)
+	db, err := postgres.Connect(cfg.PostgresDB.DSN())
 
 	if err := postgres.RunMigrations(db); err != nil {
 		slog.Error("failed to run migrations", slog.Any("error", err))
@@ -107,7 +104,7 @@ func main() {
 	}()
 
 	slog.Info("starting server", slog.String("address", addr))
-	if err := pkgHttp.CreateAndRunServer(e, addr); err != nil {
+	if err := http.ListenAndServe(addr, e); err != nil {
 		slog.Error("failed to start server", slog.Any("error", err))
 	}
 }
