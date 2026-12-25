@@ -20,8 +20,7 @@ func NewTask(repo repository.Task, runner service.Runner) *Task {
 func (ts *Task) Process(ctx context.Context, task domain.Task) error {
 	processedTask, err := ts.runner.Run(context.Background(), task)
 	if err != nil {
-		task.Result = err.Error()
-		task.Status = domain.StatusFailed
+		task.Fail(err)
 		_ = ts.repo.Put(context.Background(), task)
 		return err
 	}

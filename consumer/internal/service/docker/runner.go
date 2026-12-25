@@ -90,8 +90,7 @@ func (r *Runner) Run(ctx context.Context, task domain.Task) (domain.Task, error)
 		return domain.Task{}, err
 	}
 
-	task.Result = output
-	task.Status = domain.StatusCompleted
+	task.Complete(output)
 
 	return task, nil
 }
