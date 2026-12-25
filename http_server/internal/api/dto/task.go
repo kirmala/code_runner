@@ -1,9 +1,5 @@
 package dto
 
-type GetTaskHandlerRequest struct {
-	Id string `json:"id"`
-}
-
 type GetTaskStatusHandlerResponse struct {
 	Status string `json:"status"`
 }
