@@ -44,9 +44,7 @@ func main() {
 	addr := fmt.Sprintf("%s:%s", cfg.HTTPConfig.Host, cfg.HTTPConfig.Port)
 	rabbitMQAddr := fmt.Sprintf("amqp://guest:guest@%s:%s", cfg.RabbitMQ.Host, cfg.RabbitMQ.Port)
 
-	connStr := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable", cfg.PostgresDB.Host, cfg.PostgresDB.Port, cfg.PostgresDB.User, cfg.PostgresDB.Password, cfg.PostgresDB.DB)
-
-	db, err := postgres.Connect(connStr)
+	db, err := postgres.Connect(cfg.PostgresDB.DSN())
 
 	if err := postgres.RunMigrations(db); err != nil {
 		slog.Error("failed to run migrations", slog.Any("error", err))

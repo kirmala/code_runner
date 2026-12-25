@@ -1,5 +1,7 @@
 package config
 
+import "fmt"
+
 type PostgresDB struct {
 	Password string `env:"POSTGRES_PASSWORD" env-required:"true"`
 	User     string `yaml:"user" env:"POSTGRES_USER"`
@@ -7,6 +9,13 @@ type PostgresDB struct {
 
 	Host string `yaml:"host" env:"POSTGRES_HOST"`
 	Port string `yaml:"port" env:"POSTGRES_PORT"`
+}
+
+func (p PostgresDB) DSN() string {
+	return fmt.Sprintf(
+		"host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
+		p.Host, p.Port, p.User, p.Password, p.DB,
+	)
 }
 
 type RedisDB struct {

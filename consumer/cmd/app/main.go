@@ -33,9 +33,7 @@ func main() {
 		return
 	}
 
-	connStr := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable", cfg.PostgresDB.Host, cfg.PostgresDB.Port, cfg.PostgresDB.User, cfg.PostgresDB.Password, cfg.PostgresDB.DB)
-
-	db, err := postgres.Connect(connStr)
+	db, err := postgres.Connect(cfg.PostgresDB.DSN())
 	if err != nil {
 		slog.Error("connect postgres failed", slog.Any("error", err))
 		return
