@@ -28,7 +28,7 @@ func (us *UserStorage) GetByLogin(login string) (*domain.User, error) {
 		WHERE user_login = $1`, login).Scan(
 		&user.Id,
 		&user.Login,
-		&user.Password,
+		&user.PasswordHash,
 	)
 
 	if err != nil {
@@ -49,7 +49,7 @@ func (us *UserStorage) GetById(key uuid.UUID) (*domain.User, error) {
 		WHERE user_id = $1`, key.String()).Scan(
 		&user.Id,
 		&user.Login,
-		&user.Password,
+		&user.PasswordHash,
 	)
 
 	if err != nil {
@@ -68,7 +68,7 @@ func (us *UserStorage) Put(user domain.User) error {
 		    user_password = $2
 		WHERE user_id = $3`,
 		user.Login,
-		user.Password,
+		user.PasswordHash,
 		user.Id,
 	)
 
@@ -90,7 +90,7 @@ func (us *UserStorage) Post(user domain.User) error {
 		VALUES ($1, $2, $3)`,
 		user.Id,
 		user.Login,
-		user.Password,
+		user.PasswordHash,
 	)
 
 	if err != nil {
