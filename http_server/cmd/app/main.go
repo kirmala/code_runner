@@ -23,7 +23,6 @@ import (
 	_ "github.com/kirmala/code_runner/http_server/docs"
 	"github.com/kirmala/code_runner/http_server/internal/api/httpx"
 	"github.com/kirmala/code_runner/http_server/internal/api/httpx/middleware"
-	pkgHttp "github.com/kirmala/code_runner/http_server/pkg/http"
 	slogctx "github.com/veqryn/slog-context"
 )
 
@@ -105,7 +104,7 @@ func main() {
 	}()
 
 	slog.Info("starting server", slog.String("address", addr))
-	if err := pkgHttp.CreateAndRunServer(e, addr); err != nil {
+	if err := http.ListenAndServe(addr, e); err != nil {
 		slog.Error("failed to start server", slog.Any("error", err))
 	}
 }
