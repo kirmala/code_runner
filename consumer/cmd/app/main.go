@@ -45,9 +45,15 @@ func main() {
 
 	var runner service.Runner
 
-	runnerType := os.Getenv("RUNNER_TYPE")
-	slog.Info("runner type", slog.Any("type", runnerType))
-	if runnerType == "kubernetes" {
+	runnerType, err := config.ParseRunnerType(os.Getenv("RUNNER_TYPE"))
+	if err != nil {
+		slog.Error("parse runner type failed", slog.Any("error", err))
+		return
+	}
+	slog.Info("runner type", slog.String("type", runnerType.String()))
+
+	switch runnerType {
+	case config.KubernetesRunner:
 		namespace := os.Getenv("K8S_NAMESPACE")
 		if namespace == "" {
 			namespace = "dev"
@@ -57,7 +63,7 @@ func main() {
 			slog.Error("create k8s runner failed", slog.Any("error", err))
 			return
 		}
-	} else {
+	case config.DockerRunner:
 		runner, err = docker.NewRunner(cfg.ImageName, cfg.ClientVersion, cfg.ContainerResource)
 		if err != nil {
 			slog.Error("create docker client failed", slog.Any("error", err))
