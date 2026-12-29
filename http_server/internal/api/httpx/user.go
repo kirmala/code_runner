@@ -4,10 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/google/uuid"
 	"github.com/kirmala/code_runner/http_server/internal/api"
 	"github.com/kirmala/code_runner/http_server/internal/api/dto"
-	"github.com/kirmala/code_runner/http_server/internal/domain"
 	"github.com/kirmala/code_runner/http_server/internal/service"
 	"github.com/labstack/echo/v5"
 )
@@ -51,9 +49,7 @@ func (s *User) postRegisterHandler(c *echo.Context) error {
 		return err
 	}
 
-	newUser := domain.User{Id: uuid.New(), Login: req.Login, Password: req.Password}
-
-	err = s.service.Register(newUser)
+	err = s.service.Register(req.Login, req.Password)
 	if err != nil {
 		return err
 	}

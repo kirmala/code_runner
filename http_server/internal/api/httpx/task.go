@@ -14,12 +14,6 @@ import (
 	"github.com/labstack/echo/v5"
 )
 
-func CreateGetTaskHandlerRequest(c *echo.Context) *dto.GetTaskHandlerRequest {
-	id := c.Param("id")
-
-	return &dto.GetTaskHandlerRequest{Id: id}
-}
-
 func CreatePostTaskHandlerRequest(r *http.Request) (*dto.PostTaskHandlerRequest, error) {
 	var req dto.PostTaskHandlerRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -55,9 +49,7 @@ func (s *Task) getStatusHandler(c *echo.Context) error {
 		panic("getStatusHandler called with no user id in context")
 	}
 
-	req := CreateGetTaskHandlerRequest(c)
-
-	id, err := uuid.Parse(req.Id)
+	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
 		return api.ErrBadRequest{Field: "id", Err: err.Error()}
 	}
@@ -88,9 +80,7 @@ func (s *Task) getResultHandler(c *echo.Context) error {
 		panic("getResultHandler called with no user id in context")
 	}
 
-	req := CreateGetTaskHandlerRequest(c)
-
-	id, err := uuid.Parse(req.Id)
+	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
 		return api.ErrBadRequest{Field: "id", Err: err.Error()}
 	}

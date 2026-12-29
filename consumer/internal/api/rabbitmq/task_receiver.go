@@ -6,12 +6,9 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/google/uuid"
-	"github.com/kirmala/code_runner/consumer/internal/domain"
+	"github.com/kirmala/code_runner/consumer/internal/mapper"
 	"github.com/kirmala/code_runner/consumer/internal/service"
-	"github.com/kirmala/code_runner/contracts/gen/pb"
 	"github.com/streadway/amqp"
-	"google.golang.org/protobuf/proto"
 )
 
 type TaskReceiver struct {
@@ -67,23 +64,11 @@ type Middleware func(Handler) Handler
 
 func (t *TaskReceiver) taskHandler(ctx context.Context, d amqp.Delivery) error {
 	slog.InfoContext(ctx, "start handling")
-	var taskDto pb.TaskExecutionMessage
 
-	err := proto.Unmarshal(d.Body, &taskDto)
+	task, err := mapper.DecodeTask(d.Body)
 	if err != nil {
 		return err
 	}
-
-	translator, err := domain.ParseTranslator(taskDto.Translator.String())
-	if err != nil {
-		return err
-	}
-	id, err := uuid.Parse(taskDto.TaskId)
-	if err != nil {
-		return err
-	}
-
-	task := domain.Task{Id: id, Code: taskDto.Code, Translator: translator}
 
 	return t.taskService.Process(ctx, task)
 }

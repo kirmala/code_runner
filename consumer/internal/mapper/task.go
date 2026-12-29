@@ -4,7 +4,16 @@ import (
 	"github.com/google/uuid"
 	"github.com/kirmala/code_runner/consumer/internal/domain"
 	"github.com/kirmala/code_runner/contracts/gen/pb"
+	"google.golang.org/protobuf/proto"
 )
+
+func DecodeTask(body []byte) (domain.Task, error) {
+	var msg pb.TaskExecutionMessage
+	if err := proto.Unmarshal(body, &msg); err != nil {
+		return domain.Task{}, ErrInvalidTaskMessage{Field: "body", Err: err.Error()}
+	}
+	return ToDomainTask(&msg)
+}
 
 func ToProtoTask(t domain.Task) pb.TaskExecutionMessage {
 	return pb.TaskExecutionMessage{

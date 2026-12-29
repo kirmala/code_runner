@@ -1,8 +1,13 @@
 package metrics
 
 import (
+	"strconv"
+	"time"
+
 	"github.com/prometheus/client_golang/prometheus"
 )
+
+const serviceName = "code_runner"
 
 var (
 	HttpRequests = prometheus.NewCounterVec(
@@ -26,4 +31,11 @@ var (
 func Register(reg prometheus.Registerer) {
 	reg.MustRegister(HttpRequests)
 	reg.MustRegister(HttpDuration)
+}
+
+func ObserveRequest(method, path string, status int, duration time.Duration) {
+	labels := []string{serviceName, method, path, strconv.Itoa(status / 100)}
+
+	HttpRequests.WithLabelValues(labels...).Inc()
+	HttpDuration.WithLabelValues(labels...).Observe(duration.Seconds())
 }

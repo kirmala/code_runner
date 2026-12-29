@@ -11,3 +11,13 @@ type Task struct {
 	Status     Status     `json:"status"`
 	Result     string     `json:"result"`
 }
+
+func (t *Task) Complete(output string) {
+	t.Result = output
+	t.Status = StatusCompleted
+}
+
+func (t *Task) Fail(err error) {
+	t.Result = err.Error()
+	t.Status = StatusFailed
+}

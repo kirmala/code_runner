@@ -1,12 +1,20 @@
 package config
 
+import "fmt"
+
 type PostgresDB struct {
 	Password string `env:"POSTGRES_PASSWORD" env-required:"true"`
 	User     string `yaml:"user" env:"POSTGRES_USER"`
 	DB       string `yaml:"db" env:"POSTGRES_DB"`
 
-	Host string `yaml:"host" env:"POSTGRES_HOST"`
-	Port string `yaml:"port" env:"POSTGRES_PORT"`
+	Address Address `yaml:",inline" env-prefix:"POSTGRES_"`
+}
+
+func (p PostgresDB) DSN() string {
+	return fmt.Sprintf(
+		"host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
+		p.Address.Host, p.Address.Port, p.User, p.Password, p.DB,
+	)
 }
 
 type RedisDB struct {
@@ -15,19 +23,16 @@ type RedisDB struct {
 }
 
 type RabbitMQ struct {
-	Host      string `yaml:"host" env:"RABBITMQ_HOST"`
-	Port      string `yaml:"port" env:"RABBITMQ_PORT"`
-	QueueName string `yaml:"queue_name" env:"RABBITMQ_QUEUE_NAME"`
+	Address   Address `yaml:",inline" env-prefix:"RABBITMQ_"`
+	QueueName string  `yaml:"queue_name" env:"RABBITMQ_QUEUE_NAME"`
 }
 
 type HTTPConfig struct {
-	Host string `yaml:"host"`
-	Port string `yaml:"port"`
+	Address Address `yaml:",inline" env-prefix:"HTTP_"`
 }
 
 type PrometheusConfig struct {
-	Host string `yaml:"host"`
-	Port string `yaml:"port"`
+	Address Address `yaml:",inline" env-prefix:"PROMETHEUS_"`
 }
 
 type AppConfig struct {

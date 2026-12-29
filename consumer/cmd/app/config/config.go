@@ -1,9 +1,10 @@
 package config
 
+import "fmt"
+
 type RabbitMQ struct {
-	Host      string `yaml:"host" env:"RABBITMQ_HOST"`
-	Port      string `yaml:"port" env:"RABBITMQ_PORT"`
-	QueueName string `yaml:"queue_name" env:"RABBITMQ_QUEUE_NAME"`
+	Address   Address `yaml:",inline" env-prefix:"RABBITMQ_"`
+	QueueName string  `yaml:"queue_name" env:"RABBITMQ_QUEUE_NAME"`
 }
 
 type PostgresDB struct {
@@ -11,8 +12,14 @@ type PostgresDB struct {
 	User     string `yaml:"user" env:"POSTGRES_USER"`
 	DB       string `yaml:"db" env:"POSTGRES_DB"`
 
-	Host string `yaml:"host" env:"POSTGRES_HOST"`
-	Port string `yaml:"port" env:"POSTGRES_PORT"`
+	Address Address `yaml:",inline" env-prefix:"POSTGRES_"`
+}
+
+func (p PostgresDB) DSN() string {
+	return fmt.Sprintf(
+		"host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
+		p.Address.Host, p.Address.Port, p.User, p.Password, p.DB,
+	)
 }
 
 type ContainerResource struct {
