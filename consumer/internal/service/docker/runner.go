@@ -12,6 +12,7 @@ import (
 
 	"github.com/kirmala/code_runner/consumer/cmd/app/config"
 	"github.com/kirmala/code_runner/consumer/internal/domain"
+	"github.com/kirmala/code_runner/consumer/internal/service/language"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
 )
@@ -63,11 +64,11 @@ func NewRunner(imageName string, clientVersion string, resource config.Container
 }
 
 func (r *Runner) Run(ctx context.Context, task domain.Task) (domain.Task, error) {
-	lang, ok := languages[task.Translator]
+	lang, ok := language.Find(task.Translator)
 	if !ok {
 		return domain.Task{}, fmt.Errorf("unsupported translator: %v", task.Translator)
 	}
-	cmd := lang.command(task.Code)
+	cmd := lang.Command(task.Code)
 
 	resp, err := r.cli.ContainerCreate(ctx, r.containerOptions(cmd))
 	if err != nil {

@@ -7,6 +7,7 @@ import (
     "time"
 
     "github.com/kirmala/code_runner/consumer/internal/domain"
+    "github.com/kirmala/code_runner/consumer/internal/service/language"
     batchv1 "k8s.io/api/batch/v1"
     corev1 "k8s.io/api/core/v1"
     "k8s.io/apimachinery/pkg/api/resource"
@@ -14,18 +15,6 @@ import (
     "k8s.io/client-go/kubernetes"
     "k8s.io/client-go/rest"
 )
-
-var translatorImages = map[domain.Translator]string{
-    domain.PythonTranslator: "python:3.11-slim",
-    domain.GppTranslator:    "gcc:13",
-    domain.ClangTranslator:  "silkeh/clang:16",
-}
-
-var translatorCommands = map[domain.Translator][]string{
-    domain.PythonTranslator: {"sh", "-c", "echo '$CODE' > /tmp/code.py && python3 /tmp/code.py"},
-    domain.GppTranslator:    {"sh", "-c", "echo '$CODE' > /tmp/code.cpp && g++ /tmp/code.cpp -o /tmp/code && /tmp/code"},
-    domain.ClangTranslator:  {"sh", "-c", "echo '$CODE' > /tmp/code.cpp && clang /tmp/code.cpp -o /tmp/code && /tmp/code"},
-}
 
 type Runner struct {
     clientset *kubernetes.Clientset
@@ -49,19 +38,14 @@ func NewRunner(namespace string) (*Runner, error) {
 }
 
 func (r *Runner) Run(ctx context.Context, task domain.Task) (domain.Task, error) {
-    image, ok := translatorImages[task.Translator]
+    lang, ok := language.Find(task.Translator)
     if !ok {
         return domain.Task{}, fmt.Errorf("unknown translator: %v", task.Translator)
     }
 
-    cmd, ok := translatorCommands[task.Translator]
-    if !ok {
-        return domain.Task{}, fmt.Errorf("unknown translator command: %v", task.Translator)
-    }
-
     jobName := fmt.Sprintf("runner-%s", task.Id.String())
 
-    job := r.newJob(jobName, image, cmd, task.Code)
+    job := r.newJob(jobName, lang.Image, lang.Command("$CODE"), task.Code)
 
     _, err := r.clientset.BatchV1().Jobs(r.namespace).Create(ctx, job, metav1.CreateOptions{})
     if err != nil {
