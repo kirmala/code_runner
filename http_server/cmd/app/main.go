@@ -40,8 +40,8 @@ func main() {
 	var cfg config.AppConfig
 	config.Load(appFlags.ConfigPath, &cfg)
 	
-	addr := fmt.Sprintf("%s:%s", cfg.HTTPConfig.Host, cfg.HTTPConfig.Port)
-	rabbitMQAddr := fmt.Sprintf("amqp://guest:guest@%s:%s", cfg.RabbitMQ.Host, cfg.RabbitMQ.Port)
+	addr := cfg.HTTPConfig.Address.String()
+	rabbitMQAddr := fmt.Sprintf("amqp://guest:guest@%s", cfg.RabbitMQ.Address)
 
 	db, err := postgres.Connect(cfg.PostgresDB.DSN())
 

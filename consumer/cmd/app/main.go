@@ -71,7 +71,7 @@ func main() {
 
 	taskService := basic.NewTask(taskRepo, runner)
 
-	rabbitMQAddr := fmt.Sprintf("amqp://guest:guest@%s:%s", cfg.RabbitMQ.Host, cfg.RabbitMQ.Port)
+	rabbitMQAddr := fmt.Sprintf("amqp://guest:guest@%s", cfg.RabbitMQ.Address)
 
 	middlewares := []rabbitmq.Middleware{rabbitmq.LoggerMiddleware, rabbitmq.CorrelationIdMiddleware}
 
